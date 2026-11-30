@@ -41,6 +41,8 @@ func main() {
 
 
 	// create router
+
+	// mux used to route the 
 	router := mux.NewRouter()
 	router.HandleFunc("/api/go/users", getUsers(db)).Methods("GET")
 	router.HandleFunc("/api/go/create/user", createUser(db)).Methods("POST")
