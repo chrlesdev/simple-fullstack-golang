@@ -2,7 +2,6 @@
 
 import axios from "axios";
 import { useState, useEffect } from "react";
-import { Button } from "./ui/button";
 import { notify } from "@/lib/toast-utils";
 import Link from "next/link";
 
@@ -45,7 +44,7 @@ export default function Dashboard() {
           <div className="rounded-xl border divide-y bg-card shadow-sm">
             {user.map((user) => (
               <div key={user.id} className="transition-colors hover:bg-muted/50 first:rounded-t-xl last:rounded-b-xl">
-                <Link href="/userInfo" className="block p-4">
+                <Link href={`/${user.id}/userInfo`} className="block p-4">
                   <h3 className="font-semibold text-foreground">{user.name}</h3>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                 </Link>
