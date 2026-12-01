@@ -48,7 +48,7 @@ func main() {
 	router.HandleFunc("/api/go/create/user", createUser(db)).Methods("POST")
 	router.HandleFunc("/api/go/user/{id}", getUser(db)).Methods("GET")
 	router.HandleFunc("/api/go/user/update/{id}", updateUser(db)).Methods("PUT")
-	router.HandleFunc("/api/go/delete/user", deleteUser(db)).Methods("DELETE")
+	router.HandleFunc("/api/go/delete/user/{id}", deleteUser(db)).Methods("DELETE")
 
 	enhanceRouter := enableCORS(jsonContentTypeMiddleware(router))
 
@@ -109,14 +109,16 @@ func getUsers (db *sql.DB)http.HandlerFunc {
 
 func getUser(db *sql.DB)http.HandlerFunc{
 	return func(w http.ResponseWriter, r *http.Request) {
+		
 		vars := mux.Vars(r) 
 		id := vars["id"]
 
 		var u User
 
-		err := db.QueryRow("SELECT * FROM users WHERE id - $1", id).Scan(&u.Id, &u.Name, &u.Email)
+		err := db.QueryRow("SELECT * FROM users WHERE id = $1", id).Scan(&u.Id, &u.Name, &u.Email)
 		if err != nil {
 			w.WriteHeader(http.StatusNotFound)
+			json.NewEncoder(w).Encode(map[string]string{"error": "User not found"})
 			return 
 		}
 
@@ -153,7 +155,7 @@ func updateUser(db *sql.DB) http.HandlerFunc {
 		vars := mux.Vars(r)
 		id:= vars["id"]
 
-		_, err := db.Exec("update users set name = $1, email =  $2 where id = $3", u.Name, u.Email, id)
+		_, err := db.Exec("UPDATE users SET name = $1, email =  $2 WHERE id = $3", u.Name, u.Email, id)
 
 		if err != nil {
 			log.Fatal(err)
@@ -162,7 +164,7 @@ func updateUser(db *sql.DB) http.HandlerFunc {
 
 		// Retrieve the updated user data from the database
 		var updatedUser User 
-		err = db.QueryRow("SELECT id, name, email FROM users where id = $1 ", id).Scan(&updatedUser.Id, &updatedUser.Name, &updatedUser.Email)
+		err = db.QueryRow("SELECT id, name, email FROM users WHERE id = $1 ", id).Scan(&updatedUser.Id, &updatedUser.Name, &updatedUser.Email)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -179,21 +181,17 @@ func deleteUser (db *sql.DB) http.HandlerFunc{
 		vars := mux.Vars(r)
 		id:= vars["id"]
 
-		var u User
-		err := db.QueryRow("SELECT * FROM users WHERE id = $1", id).Scan(&u.Id, &u.Name, &u.Email)
-		if err !=  nil {
-			w.WriteHeader(http.StatusNotFound)
-			return 
-		}else {
-			_, err := db.Exec("DELETE FROM users WHERE id = $1", id)
+		
+		_, err := db.Exec("DELETE FROM users WHERE id = $1", id)
 			if err != nil {
-				// todo : fix error handling
-				w.WriteHeader(http.StatusNotFound)
-				return  
-			}
-
-			json.NewEncoder(w).Encode("user deleted")
+    
+   		 	w.WriteHeader(http.StatusInternalServerError)
+    		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to delete user"})
+   	 		return
 		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"message": "user deleted successfully"})
 	}
 
 }

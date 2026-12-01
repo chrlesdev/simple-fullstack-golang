@@ -4,6 +4,8 @@ import axios from "axios";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { notify } from "@/lib/toast-utils";
+import { Button } from "./ui/button";
+import { useRouter } from "next/navigation";
 
 interface User {
   id: number;
@@ -15,6 +17,7 @@ export default function UserInformation() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const params = useParams();
+  const route = useRouter();
 
   useEffect(() => {
     const getUser = async () => {
@@ -34,6 +37,17 @@ export default function UserInformation() {
 
     getUser();
   }, []);
+
+  const handleButton = async () => {
+    try {
+      await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/api/go/delete/user/${params.id}`);
+      notify.success("✅ User Deleted");
+      route.push("/");
+    } catch (error) {
+      console.error(error);
+      notify.error("⚠️ Something went wrong");
+    }
+  };
 
   return (
     <main className="flex min-h-[80vh] items-center justify-center px-4 py-8">
@@ -60,6 +74,7 @@ export default function UserInformation() {
                 <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
             </div>
+            <Button onClick={handleButton}>Delete User</Button>
           </div>
         )}
       </div>
